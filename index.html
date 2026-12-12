@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Underground" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="theme-color" content="#07070b" />
+  <title>Underground</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23000000'/%3E%3Ctext x='90' y='118' text-anchor='middle' fill='%23ffffff' font-family='-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif' font-size='102' font-weight='800'%3EU%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07070b;
+      --surface: #100c1a;
+      --surface-elevated: #171026;
+      --purple-dark: #22133d;
+      --purple: #7c3aed;
+      --purple-bright: #a855f7;
+      --purple-glow: rgba(168, 85, 247, 0.24);
+      --text: #ffffff;
+      --muted: #b8aed0;
+      --box-border: #ffffff;
+      --box-border-soft: rgba(255, 255, 255, 0.85);
+      --red: #ff2e4c;
+      --red-soft: rgba(255, 46, 76, 0.16);
+      --today-purple: #c084fc;
+      --cal-from: #120b21;
+      --cal-to: #09080e;
+      --day-bg: #060609;
+      box-sizing: border-box;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f6f3fc;
+      --surface: #ffffff;
+      --surface-elevated: #efe8fb;
+      --purple-dark: #e4d8fa;
+      --purple: #7c3aed;
+      --purple-bright: #7c3aed;
+      --purple-glow: rgba(124, 58, 237, 0.2);
+      --text: #1a1230;
+      --muted: #5f5478;
+      --box-border: #2a1d4a;
+      --box-border-soft: rgba(42, 29, 74, 0.7);
+      --red: #e11d48;
+      --red-soft: rgba(225, 29, 72, 0.12);
+      --today-purple: #7c3aed;
+      --cal-from: #f1eafc;
+      --cal-to: #ffffff;
+      --day-bg: #ffffff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, rgba(124, 58, 237, 0.22), transparent 55%), var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: calc(18px + env(safe-area-inset-top, 0px)) 14px calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+    .app { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
+    .brand-bar { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+    .u-badge {
+      width: 34px; height: 34px; border-radius: 10px; background: #000000;
+      border: 1.5px solid var(--purple-bright); color: #fff; font-weight: 800; font-size: 1.05rem;
+      display: grid; place-items: center; box-shadow: 0 0 14px var(--purple-glow); flex-shrink: 0;
+    }
+    .brand-label { font-size: 0.92rem; font-weight: 800; letter-spacing: 0.06em; flex: 1; }
+    .gear-btn {
+      width: 38px; height: 38px; border-radius: 11px; border: 1.5px solid var(--purple-bright);
+      background: var(--surface); color: var(--text); font-size: 1.1rem; cursor: pointer;
+      display: grid; place-items: center; transition: transform 0.08s ease;
+    }
+    .gear-btn:active { transform: scale(0.94); }
+    .settings {
+      display: none; background: var(--surface); border: 1.5px solid var(--purple); border-radius: 16px;
+      padding: 12px 14px; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .settings.open { display: flex; flex-wrap: wrap; }
+    .settings-title { font-size: 0.9rem; font-weight: 700; }
+    .theme-opts { display: flex; gap: 8px; }
+    .theme-opt {
+      border: 1.5px solid var(--purple-bright); background: var(--bg); color: var(--text);
+      border-radius: 10px; padding: 7px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .theme-opt.active { background: var(--purple); color: #ffffff; }
+    .goals {
+      background: var(--surface); border: 1.5px solid var(--purple); border-radius: 18px; padding: 14px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .goals-title { font-size: 0.95rem; font-weight: 800; padding: 0 2px 2px; display: flex; justify-content: space-between; align-items: center; }
+    .goals-title span:last-child { color: var(--muted); font-size: 0.85rem; font-weight: 700; }
+    #statsList { display: flex; flex-direction: column; gap: 12px; }
+    .stat-row { display: flex; flex-direction: column; gap: 6px; }
+    .stat-head { display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 700; }
+    .stat-head span:last-child { color: var(--muted); font-weight: 600; }
+    .bar { height: 9px; border-radius: 6px; background: var(--day-bg); border: 1px solid var(--box-border-soft); overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--red)); border-radius: 6px; transition: width 0.3s ease; }
+    .backup {
+      width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--purple);
+    }
+    .opt-btn {
+      border: 1.5px solid var(--purple-bright); background: var(--bg); color: var(--text);
+      border-radius: 10px; padding: 7px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .opt-btn:active { background: var(--purple-dark); }
+    .goal-edit { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--purple); }
+    #goalEditList { display: flex; flex-direction: column; gap: 8px; }
+    .edit-row, .add-row { display: flex; gap: 8px; align-items: center; }
+    .edit-row.off input { opacity: 0.45; }
+    .edit-row input, .add-row input {
+      flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1.5px solid var(--purple);
+      border-radius: 10px; padding: 8px 10px; font-size: 16px; font-family: inherit;
+      user-select: text; -webkit-user-select: text;
+    }
+    #backupBox {
+      width: 100%; background: var(--bg); color: var(--text); border: 1.5px solid var(--purple);
+      border-radius: 10px; padding: 8px 10px; font-size: 16px; font-family: inherit; resize: none;
+      user-select: text; -webkit-user-select: text;
+    }
+    .goal {
+      display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+      background: var(--day-bg); color: var(--text); border: 1.5px solid var(--box-border);
+      border-radius: 13px; padding: 13px 14px; font-size: 1rem; font-weight: 700; cursor: pointer;
+      font-family: inherit; transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .goal:active { transform: scale(0.98); }
+    .goal-box {
+      width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--purple-bright);
+      display: grid; place-items: center; color: transparent; font-size: 0.95rem; font-weight: 900; flex-shrink: 0;
+    }
+    .goal.done { background: linear-gradient(160deg, rgba(124, 58, 237, 0.28), var(--red-soft)); }
+    .goal.done .goal-box { background: var(--red); border-color: var(--red); color: #ffffff; }
+    .goal-streak { margin-left: auto; font-size: 0.85rem; font-weight: 800; color: var(--red); }
+    .header {
+      background: linear-gradient(145deg, var(--surface-elevated), var(--surface));
+      border: 1.5px solid var(--purple); border-radius: 18px; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    }
+    .month-title { font-size: 1.18rem; font-weight: 800; letter-spacing: 0.3px; text-align: center; flex: 1; }
+    .nav-btn {
+      width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid var(--purple-bright);
+      background: var(--bg); color: var(--text); font-size: 1.35rem; font-weight: 700;
+      display: grid; place-items: center; cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .nav-btn:active { transform: scale(0.94); background: var(--purple-dark); }
+    .stats {
+      background: var(--surface); border: 1.5px solid var(--purple); border-radius: 16px; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; font-size: 0.92rem; color: var(--muted);
+    }
+    .stats strong { color: var(--red); font-size: 1.02rem; font-weight: 800; }
+    .today-btn {
+      border: 1.5px solid var(--purple-bright); background: var(--purple-dark); color: var(--text);
+      border-radius: 10px; padding: 7px 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .today-btn:active { transform: scale(0.95); background: var(--purple); }
+    .streaks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .streak-card {
+      background: var(--surface); border: 1.5px solid var(--purple); border-radius: 16px;
+      padding: 12px 14px; text-align: center;
+    }
+    .streak-num { font-size: 1.7rem; font-weight: 800; color: var(--red); line-height: 1.1; }
+    .streak-label { font-size: 0.76rem; color: var(--muted); margin-top: 3px; font-weight: 600; }
+    .calendar-box {
+      background: linear-gradient(180deg, var(--cal-from) 0%, var(--cal-to) 100%);
+      border: 1.5px solid var(--purple); border-radius: 20px; padding: 14px; touch-action: pan-y;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    }
+    .weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px;
+      text-align: center; font-size: 0.78rem; font-weight: 700; color: var(--purple-bright);
+    }
+    .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
+    .day {
+      aspect-ratio: 1 / 1.08; border-radius: 13px; border: 1.5px solid var(--box-border); background: var(--day-bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      cursor: pointer; position: relative;
+      transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .day:active { transform: scale(0.94); }
+    .day.empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+    .day.today { background: var(--purple-dark); box-shadow: inset 0 0 0 1.5px var(--today-purple), 0 0 12px var(--purple-glow); }
+    .day.checked {
+      background: linear-gradient(160deg, rgba(124, 58, 237, 0.28), var(--red-soft));
+      border-color: var(--box-border-soft); box-shadow: 0 0 12px rgba(255, 46, 76, 0.18);
+    }
+    .day-num { font-size: 0.95rem; font-weight: 700; line-height: 1; }
+    .check-mark {
+      font-size: 0.92rem; font-weight: 900; color: var(--red); height: 15px; line-height: 15px;
+      opacity: 0; transform: scale(0.55); transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .day.checked .check-mark { opacity: 1; transform: scale(1); }
+    .hint { text-align: center; font-size: 0.8rem; color: var(--muted); line-height: 1.5; padding: 0 6px; }
+    .hint strong { color: var(--text); }
+    .toast {
+      position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%;
+      transform: translateX(-50%) translateY(16px); background: var(--purple-dark); color: var(--text);
+      border: 1.5px solid var(--purple-bright); padding: 9px 15px; border-radius: 12px;
+      font-size: 0.84rem; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="brand-bar">
+      <div class="u-badge" aria-hidden="true">U</div>
+      <div class="brand-label">Underground</div>
+      <button class="gear-btn" id="gearBtn" aria-label="Ayarlar">⚙</button>
+    </div>
+    <div class="settings" id="settingsPanel">
+      <div class="settings-title">Tema</div>
+      <div class="theme-opts">
+        <button class="theme-opt" data-theme="dark">Koyu</button>
+        <button class="theme-opt" data-theme="light">Açık</button>
+      </div>
+      <div class="goal-edit">
+        <div class="settings-title">Hedefler</div>
+        <div id="goalEditList"></div>
+        <div class="add-row">
+          <input type="text" id="newGoalInput" maxlength="30" placeholder="Yeni hedef ekle" />
+          <button class="opt-btn" id="addGoalBtn">Ekle</button>
+        </div>
+      </div>
+      <div class="backup">
+        <div class="settings-title">Yedek</div>
+        <div class="theme-opts">
+          <button class="opt-btn" id="exportBtn">Yedekle</button>
+          <button class="opt-btn" id="importBtn">Geri Yükle</button>
+        </div>
+        <textarea id="backupBox" rows="3" placeholder="Yedekle'ye basınca yedek metni burada görünür. Geri yüklemek için yedek metnini buraya yapıştırıp Geri Yükle'ye bas."></textarea>
+      </div>
+    </div>
+    <div class="header">
+      <button class="nav-btn" id="prevBtn" aria-label="Önceki Ay">‹</button>
+      <div class="month-title" id="monthTitle"></div>
+      <button class="nav-btn" id="nextBtn" aria-label="Sonraki Ay">›</button>
+    </div>
+    <div class="stats">
+      <div>Tamamlanan: <strong id="doneCount">0 / 0</strong></div>
+      <button class="today-btn" id="todayBtn">Bu Ay</button>
+    </div>
+    <div class="streaks">
+      <div class="streak-card"><div class="streak-num" id="curStreak">0</div><div class="streak-label">🔥 Güncel seri (gün)</div></div>
+      <div class="streak-card"><div class="streak-num" id="bestStreak">0</div><div class="streak-label">🏆 En uzun seri (gün)</div></div>
+    </div>
+    <div class="calendar-box" id="calendarBox">
+      <div class="weekdays">
+        <div>Pzt</div><div>Sal</div><div>Çar</div><div>Per</div><div>Cum</div><div>Cmt</div><div>Paz</div>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+    </div>
+    <div class="hint">
+      Tek dokunuş: <strong>Kırmızı ✓ koy</strong> · Çift dokunuş: <strong>Tiki kaldır</strong><br />
+      Diğer aylara geçmek için takvimi sağa/sola kaydır veya okları kullan.
+    </div>
+
+    <div class="goals">
+      <div class="goals-title"><span>Bugünün Hedefleri</span><span id="goalsProgress"></span></div>
+      <div id="goalList" style="display:flex;flex-direction:column;gap:9px;"></div>
+    </div>
+
+    <div class="goals">
+      <div class="goals-title"><span>Aylık İstatistik</span><span id="statsMonth"></span></div>
+      <div id="statsList"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "u_tracker_v1";
+    const MONTHS_TR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+
+    const now = new Date();
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth();
+
+    let checkedDays = loadChecked();
+    let singleTapTimer = null;
+    let toastTimer = null;
+
+    const monthTitleEl = document.getElementById("monthTitle");
+    const daysGridEl = document.getElementById("daysGrid");
+    const doneCountEl = document.getElementById("doneCount");
+    const calendarBoxEl = document.getElementById("calendarBox");
+    const toastEl = document.getElementById("toast");
+
+    function loadChecked() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveChecked() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedDays));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1500);
+    }
+
+    function vibrate(pattern = 12) {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    }
+
+    function formatKey(year, month, day) {
+      return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function dayNumber(key) {
+      const p = key.split("-").map(Number);
+      return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000);
+    }
+
+    function updateStreaks() {
+      const nums = Object.keys(checkedDays).filter((k) => checkedDays[k]).map(dayNumber).sort((a, b) => a - b);
+      const set = new Set(nums);
+      let best = 0, run = 0, prev = null;
+      for (const n of nums) {
+        run = prev !== null && n === prev + 1 ? run + 1 : 1;
+        if (run > best) best = run;
+        prev = n;
+      }
+      const t = new Date();
+      let d = Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 86400000);
+      if (!set.has(d)) d -= 1;
+      let cur = 0;
+      while (set.has(d)) { cur++; d--; }
+      document.getElementById("curStreak").textContent = cur;
+      document.getElementById("bestStreak").textContent = best;
+    }
+
+    function renderCalendar() {
+      updateStreaks();
+      renderStats();
+      monthTitleEl.textContent = `${MONTHS_TR[viewMonth]} ${viewYear}`;
+      daysGridEl.innerHTML = "";
+
+      const startOffset = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+      const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate();
+      let checkedInMonth = 0;
+
+      for (let i = 0; i < startOffset; i++) {
+        const emptyCell = document.createElement("div");
+        emptyCell.className = "day empty";
+        daysGridEl.appendChild(emptyCell);
+      }
+
+      for (let day = 1; day <= totalDays; day++) {
+        const key = formatKey(viewYear, viewMonth, day);
+        const isChecked = Boolean(checkedDays[key]);
+        if (isChecked) checkedInMonth++;
+
+        const isToday = day === now.getDate() && viewMonth === now.getMonth() && viewYear === now.getFullYear();
+
+        const cell = document.createElement("div");
+        cell.className = "day" + (isChecked ? " checked" : "") + (isToday ? " today" : "");
+        cell.dataset.key = key;
+
+        const numEl = document.createElement("span");
+        numEl.className = "day-num";
+        numEl.textContent = day;
+
+        const checkEl = document.createElement("span");
+        checkEl.className = "check-mark";
+        checkEl.textContent = "✓";
+
+        cell.appendChild(numEl);
+        cell.appendChild(checkEl);
+        cell.addEventListener("click", () => handleDayClick(key));
+        daysGridEl.appendChild(cell);
+      }
+
+      doneCountEl.textContent = `${checkedInMonth} / ${totalDays}`;
+    }
+
+    function handleDayClick(key) {
+      if (singleTapTimer && singleTapTimer.key === key) {
+        clearTimeout(singleTapTimer.timer);
+        singleTapTimer = null;
+        if (checkedDays[key]) {
+          delete checkedDays[key];
+          saveChecked();
+          vibrate([10, 25, 10]);
+          showToast("Kırmızı tik kaldırıldı");
+          renderCalendar();
+        }
+        return;
+      }
+
+      const timer = setTimeout(() => {
+        singleTapTimer = null;
+        if (!checkedDays[key]) {
+          checkedDays[key] = true;
+          saveChecked();
+          vibrate(14);
+          renderCalendar();
+        } else {
+          showToast("Kaldırmak için 2 kez bas");
+        }
+      }, 240);
+
+      singleTapTimer = { key, timer };
+    }
+
+    function changeMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+      else if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+      renderCalendar();
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => changeMonth(-1));
+    document.getElementById("nextBtn").addEventListener("click", () => changeMonth(1));
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      renderCalendar();
+    });
+
+    let touchStartX = 0, touchStartY = 0;
+
+    calendarBoxEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    calendarBoxEl.addEventListener("touchend", (e) => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        changeMonth(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    const THEME_KEY = "u_theme_v1";
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      const m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.content = t === "light" ? "#f6f3fc" : "#07070b";
+      document.querySelectorAll(".theme-opt").forEach((b) => b.classList.toggle("active", b.dataset.theme === t));
+    }
+    let savedTheme = "dark";
+    try { savedTheme = localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"; } catch (e) {}
+    applyTheme(savedTheme);
+    document.querySelectorAll(".theme-opt").forEach((b) => {
+      b.addEventListener("click", () => {
+        applyTheme(b.dataset.theme);
+        try { localStorage.setItem(THEME_KEY, b.dataset.theme); } catch (e) {}
+      });
+    });
+    document.getElementById("gearBtn").addEventListener("click", () => {
+      document.getElementById("settingsPanel").classList.toggle("open");
+    });
+
+    const GOALCFG_KEY = "u_goalcfg_v1";
+    let goalCfg = [{ name: "15,000 adım", on: true }, { name: "OMAD", on: true }, { name: "Namaz", on: true }];
+    try {
+      const raw = JSON.parse(localStorage.getItem(GOALCFG_KEY));
+      if (Array.isArray(raw) && raw.length) {
+        goalCfg = raw.map((g) => ({ name: String((g && g.name) || "Hedef").slice(0, 30), on: !(g && g.on === false) }));
+      }
+    } catch (e) {}
+    let GOALS = [];
+    let ACTIVE = [];
+    function syncGoals() {
+      GOALS = goalCfg.map((g) => g.name);
+      ACTIVE = goalCfg.map((g, i) => i).filter((i) => goalCfg[i].on);
+    }
+    function saveCfg() {
+      try { localStorage.setItem(GOALCFG_KEY, JSON.stringify(goalCfg)); } catch (e) {}
+      syncGoals();
+    }
+    syncGoals();
+    const GOALS_KEY = "u_goals_v1";
+    let goalsDone = {};
+    try { goalsDone = JSON.parse(localStorage.getItem(GOALS_KEY)) || {}; } catch (e) {}
+
+    function todayKey() {
+      const t = new Date();
+      return formatKey(t.getFullYear(), t.getMonth(), t.getDate());
+    }
+
+    function renderStats() {
+      const list = document.getElementById("statsList");
+      document.getElementById("statsMonth").textContent = MONTHS_TR[viewMonth] + " " + viewYear;
+      const total = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const t = new Date();
+      const ym = viewYear * 12 + viewMonth;
+      const cm = t.getFullYear() * 12 + t.getMonth();
+      const elapsed = ym > cm ? 0 : (ym === cm ? t.getDate() : total);
+      const counts = GOALS.map(() => 0);
+      let all = 0;
+      for (let d = 1; d <= total; d++) {
+        const s = goalsDone[formatKey(viewYear, viewMonth, d)] || [];
+        GOALS.forEach((g, i) => { if (s[i]) counts[i]++; });
+        if (ACTIVE.length > 0 && ACTIVE.every((j) => s[j])) all++;
+      }
+      const rows = ACTIVE.map((i) => ({ name: GOALS[i], done: counts[i] }));
+      rows.push({ name: "Hepsi tamam", done: all });
+      list.innerHTML = "";
+      rows.forEach((r) => {
+        const pct = elapsed > 0 ? Math.round((r.done / elapsed) * 100) : 0;
+        const row = document.createElement("div");
+        row.className = "stat-row";
+        const head = document.createElement("div");
+        head.className = "stat-head";
+        const a = document.createElement("span");
+        a.textContent = r.name;
+        const b = document.createElement("span");
+        b.textContent = r.done + "/" + elapsed + " gün · %" + pct;
+        head.appendChild(a);
+        head.appendChild(b);
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        const fill = document.createElement("div");
+        fill.className = "bar-fill";
+        fill.style.width = pct + "%";
+        bar.appendChild(fill);
+        row.appendChild(head);
+        row.appendChild(bar);
+        list.appendChild(row);
+      });
+    }
+
+    function goalStreak(i) {
+      const t = new Date();
+      const d = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+      const has = (dt) => {
+        const s = goalsDone[formatKey(dt.getFullYear(), dt.getMonth(), dt.getDate())];
+        return Boolean(s && s[i]);
+      };
+      if (!has(d)) d.setDate(d.getDate() - 1);
+      let n = 0;
+      while (has(d)) { n++; d.setDate(d.getDate() - 1); }
+      return n;
+    }
+
+    function renderGoals() {
+      const list = document.getElementById("goalList");
+      const st = goalsDone[todayKey()] || [];
+      document.getElementById("goalsProgress").textContent = ACTIVE.filter((i) => st[i]).length + "/" + ACTIVE.length;
+      renderStats();
+      list.innerHTML = "";
+      if (!ACTIVE.length) {
+        const e = document.createElement("div");
+        e.className = "hint";
+        e.textContent = "Hedef yok. ⚙ ayarlarından ekleyebilirsin.";
+        list.appendChild(e);
+      }
+      ACTIVE.forEach((i) => {
+        const name = GOALS[i];
+        const btn = document.createElement("button");
+        btn.className = "goal" + (st[i] ? " done" : "");
+        const box = document.createElement("span");
+        box.className = "goal-box";
+        box.textContent = "✓";
+        const label = document.createElement("span");
+        label.textContent = name;
+        btn.appendChild(box);
+        btn.appendChild(label);
+        const streak = goalStreak(i);
+        if (streak > 0) {
+          const sEl = document.createElement("span");
+          sEl.className = "goal-streak";
+          sEl.textContent = "🔥 " + streak;
+          btn.appendChild(sEl);
+        }
+        btn.addEventListener("click", () => {
+          const k = todayKey();
+          const cur = goalsDone[k] || [];
+          cur[i] = !cur[i];
+          goalsDone[k] = cur;
+          try { localStorage.setItem(GOALS_KEY, JSON.stringify(goalsDone)); } catch (e) {}
+          vibrate(12);
+          if (ACTIVE.length > 0 && ACTIVE.every((j) => cur[j]) && !checkedDays[k]) {
+            checkedDays[k] = true;
+            saveChecked();
+            renderCalendar();
+            showToast("Hepsi tamam, takvime işlendi 🔥");
+          }
+          renderGoals();
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function renderGoalEdit() {
+      const box = document.getElementById("goalEditList");
+      box.innerHTML = "";
+      goalCfg.forEach((g) => {
+        const row = document.createElement("div");
+        row.className = "edit-row" + (g.on ? "" : " off");
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.maxLength = 30;
+        inp.value = g.name;
+        inp.addEventListener("change", () => {
+          const v = inp.value.trim().slice(0, 30);
+          if (!v) { inp.value = g.name; return; }
+          g.name = v;
+          saveCfg();
+          renderGoals();
+        });
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.textContent = g.on ? "Kaldır" : "Geri getir";
+        btn.addEventListener("click", () => {
+          g.on = !g.on;
+          saveCfg();
+          renderGoalEdit();
+          renderGoals();
+        });
+        row.appendChild(inp);
+        row.appendChild(btn);
+        box.appendChild(row);
+      });
+    }
+
+    document.getElementById("addGoalBtn").addEventListener("click", () => {
+      const inp = document.getElementById("newGoalInput");
+      const v = inp.value.trim().slice(0, 30);
+      if (!v) return;
+      if (goalCfg.length >= 12) { showToast("En fazla 12 hedef"); return; }
+      goalCfg.push({ name: v, on: true });
+      inp.value = "";
+      saveCfg();
+      renderGoalEdit();
+      renderGoals();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const box = document.getElementById("backupBox");
+      box.value = JSON.stringify({ app: "underground", v: 1, days: checkedDays, goals: goalsDone, cfg: goalCfg });
+      box.focus();
+      box.select();
+      try {
+        navigator.clipboard.writeText(box.value).then(
+          () => showToast("Kopyalandı"),
+          () => showToast("Metni seçip kopyala")
+        );
+      } catch (e) {
+        showToast("Metni seçip kopyala");
+      }
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      const box = document.getElementById("backupBox");
+      try {
+        const data = JSON.parse(box.value);
+        if (!data || data.app !== "underground" || typeof data.days !== "object" || typeof data.goals !== "object") throw new Error("bad");
+        Object.keys(data.days).forEach((k) => { if (data.days[k]) checkedDays[k] = true; });
+        Object.keys(data.goals).forEach((k) => {
+          const b = data.goals[k];
+          if (!Array.isArray(b)) return;
+          const a = goalsDone[k] || [];
+          goalsDone[k] = Array.from({ length: Math.max(a.length, b.length) }, (x, i) => Boolean(a[i] || b[i]));
+        });
+        saveChecked();
+        try { localStorage.setItem(GOALS_KEY, JSON.stringify(goalsDone)); } catch (e) {}
+        if (Array.isArray(data.cfg) && data.cfg.length >= goalCfg.length) {
+          goalCfg = data.cfg.map((g) => ({ name: String((g && g.name) || "Hedef").slice(0, 30), on: !(g && g.on === false) }));
+          saveCfg();
+        }
+        renderGoalEdit();
+        renderCalendar();
+        renderGoals();
+        showToast("Yedek birleştirildi");
+      } catch (e) {
+        showToast("Yedek metni geçersiz");
+      }
+    });
+
+    renderCalendar();
+    renderGoals();
+    renderGoalEdit();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
